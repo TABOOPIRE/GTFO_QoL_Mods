@@ -1,0 +1,9 @@
+{
+  "name": "CleanSentryPlacement",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/TABOOPIRE/GTFO_QoL_Mods/tree/main/CleanSentryPlacement",
+  "description": "Place Sentry Guns cleanly on stairs, crates, ledges, walls, and uneven surfaces with expanded pickup reach so you can always retrieve them. Pairs natively with TacticalPlacementGuide; no LocaliaCore required.",
+  "dependencies": [
+    "BepInEx-BepInExPack_GTFO-3.2.4"
+  ]
+}
