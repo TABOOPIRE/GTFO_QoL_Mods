@@ -12,7 +12,7 @@ public sealed class Plugin : BasePlugin
 {
     public const string PluginGuid = "Local.CleanResourceMarker";
     public const string PluginName = "Clean Resource Marker";
-    public const string PluginVersion = "1.0.0";
+    public const string PluginVersion = "1.0.1";
 
     internal static ManualLogSource Logger { get; private set; } = null!;
     internal static string PluginFolder { get; private set; } = "";

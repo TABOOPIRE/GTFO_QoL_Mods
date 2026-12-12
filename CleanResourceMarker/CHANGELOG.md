@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Fixed I2-LP (red) and IIx (yellow) syringes erroneously displaying `x12` from internal GTFO item ammo data; syringes now display cleanly by name only.
+- Omitted redundant `x1` suffix on single-count consumables (e.g. `C-FOAM`, `FOG REP`, `MELTER`) while keeping counts for resource packs (`AMMO x1`–`x6+`) and multi-use stacks (`GLOWSTICK x12`, `C-MINE x3`, etc.).
+
 ## 1.0.0
 
 - Initial release.

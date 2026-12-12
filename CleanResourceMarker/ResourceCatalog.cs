@@ -67,8 +67,8 @@ internal static class ResourceCatalog
         Add(config, 139, "explosive_mine", "Explosive Trip Mine", "E-MINE", false, 1f, "#FF7847", NavMarkerOption.ConsumableTitleDistance);
         Add(config, 117, "fog_repeller", "Fog Repeller", "FOG REP", false, 1f, "#9EE6F5", NavMarkerOption.ConsumableTitleDistance);
         Add(config, 116, "lock_melter", "Lock Melter", "MELTER", false, 1f, "#FFCA47", NavMarkerOption.ConsumableTitleDistance);
-        Add(config, 140, "syringe_red", "I2-LP Syringe", "I2-LP", false, 1f, "#FF5C7C", NavMarkerOption.ConsumableTitleDistance);
-        Add(config, 142, "syringe_yellow", "IIx Syringe", "IIX", false, 1f, "#FFE055", NavMarkerOption.ConsumableTitleDistance);
+        Add(config, 140, "syringe_red", "I2-LP Syringe", "I2-LP", false, 0f, "#FF5C7C", NavMarkerOption.ConsumableTitleDistance);
+        Add(config, 142, "syringe_yellow", "IIx Syringe", "IIX", false, 0f, "#FFE055", NavMarkerOption.ConsumableTitleDistance);
         Add(config, 30, "flashlight", "Long Range Flashlight", "FLASHLIGHT", false, 0f, "#DCEEF5", NavMarkerOption.ConsumableTitleDistance);
 
         // Glowsticks (all 4 vanilla persistentIDs share one config entry & HoloHUD emerald tint)

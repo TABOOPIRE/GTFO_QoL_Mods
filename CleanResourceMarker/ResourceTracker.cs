@@ -462,7 +462,7 @@ internal static class ResourceTracker
         if (t.Spec.AmmoDivisor > 0f)
         {
             int uses = ComputeUses(t);
-            title = $"{name} x{uses}";
+            title = (t.Spec.IsPack || uses > 1) ? $"{name} x{uses}" : name;
         }
         else
         {
