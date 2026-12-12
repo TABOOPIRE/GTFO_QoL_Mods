@@ -62,8 +62,7 @@ internal static class ResourceTracker
         var block = item.ItemDataBlock;
         if (block == null) return;
 
-        uint itemId = block.persistentID;
-        if (!ResourceCatalog.TryGet(itemId, out var spec)) return;
+        if (!ResourceCatalog.TryGet(block, out var spec)) return;
 
         var go = sync.gameObject;
         if (go == null || go.WasCollected) return;
@@ -90,6 +89,143 @@ internal static class ResourceTracker
 
         ById[id] = tracked;
         Items.Add(tracked);
+    }
+
+    internal static void OnContainerStateChanged(LG_WeakResourceContainer container, eResourceContainerStatus status)
+    {
+        if (container == null || container.WasCollected) return;
+
+        var storage = container.m_storage?.TryCast<LG_ResourceContainer_Storage>();
+        if (status == eResourceContainerStatus.Open)
+        {
+            RevealContainerContents(container, storage);
+        }
+        else if (status == eResourceContainerStatus.Closed || status == eResourceContainerStatus.Locked)
+        {
+            HideContainerContents(container, storage);
+        }
+    }
+
+    internal static void OnStorageInteractionsEnabled(LG_ResourceContainer_Storage storage)
+    {
+        if (storage == null || storage.WasCollected) return;
+        var container = storage.m_core?.TryCast<LG_WeakResourceContainer>();
+        if (container != null && !container.WasCollected && !container.ISOpen) return;
+        RevealContainerContents(container, storage);
+    }
+
+    internal static void OnStorageInteractionsDisabled(LG_ResourceContainer_Storage storage)
+    {
+        if (storage == null || storage.WasCollected) return;
+        var container = storage.m_core?.TryCast<LG_WeakResourceContainer>();
+        HideContainerContents(container, storage);
+    }
+
+    private static void CollectContainerSyncs(LG_WeakResourceContainer? container, LG_ResourceContainer_Storage? storage, List<LG_PickupItem_Sync> results)
+    {
+        results.Clear();
+        var seen = new HashSet<IntPtr>();
+
+        // 1. Authoritative GTFO storage list (works for ALL lockers & small boxes even when items aren't parented under the container!)
+        if (storage != null && !storage.WasCollected && storage.m_pickupInteractions != null)
+        {
+            var interacts = storage.m_pickupInteractions;
+            for (int i = 0; i < interacts.Count; i++)
+            {
+                var ib = interacts[i];
+                if (ib == null || ib.WasCollected) continue;
+                var sync = ib.GetComponentInParent<LG_PickupItem_Sync>() ?? ib.GetComponentInChildren<LG_PickupItem_Sync>(true);
+                if (sync != null && !sync.WasCollected && seen.Add(sync.Pointer))
+                    results.Add(sync);
+            }
+        }
+
+        // 2. Hierarchy fallback for any parented items
+        if (container != null && !container.WasCollected)
+        {
+            var childSyncs = container.GetComponentsInChildren<LG_PickupItem_Sync>(true);
+            if (childSyncs != null)
+            {
+                for (int i = 0; i < childSyncs.Count; i++)
+                {
+                    var sync = childSyncs[i];
+                    if (sync != null && !sync.WasCollected && seen.Add(sync.Pointer))
+                        results.Add(sync);
+                }
+            }
+        }
+    }
+
+    private static readonly List<LG_PickupItem_Sync> ContainerSyncScratch = new(8);
+
+    private static void RevealContainerContents(LG_WeakResourceContainer? container, LG_ResourceContainer_Storage? storage)
+    {
+        CollectContainerSyncs(container, storage, ContainerSyncScratch);
+        if (ContainerSyncScratch.Count == 0) return;
+
+        Vector3 refPos = container != null && !container.WasCollected
+            ? container.transform.position
+            : (storage != null && !storage.WasCollected ? storage.transform.position : Vector3.zero);
+        bool anyPlayerNearContainer = IsAnyPlayerNear(refPos, 9.5f);
+
+        for (int i = 0; i < ContainerSyncScratch.Count; i++)
+        {
+            var sync = ContainerSyncScratch[i];
+            Register(sync);
+            var go = sync.gameObject;
+            if (go == null || go.WasCollected) continue;
+            if (!ById.TryGetValue(go.GetInstanceID(), out var tracked)) continue;
+
+            if (container != null && !container.WasCollected)
+            {
+                tracked.ParentContainer = container;
+                tracked.ContainerResolved = true;
+            }
+            SyncState(tracked, sync.GetCurrentState());
+
+            // If a player just opened this locker or small box nearby, reveal its contents immediately
+            // so locker door edges, shelf lips, or recessed box foam rims never block discovery!
+            if (anyPlayerNearContainer && tracked.IsPlaced && !tracked.Discovered)
+                Discover(tracked);
+        }
+    }
+
+    private static void HideContainerContents(LG_WeakResourceContainer? container, LG_ResourceContainer_Storage? storage)
+    {
+        CollectContainerSyncs(container, storage, ContainerSyncScratch);
+        for (int i = 0; i < ContainerSyncScratch.Count; i++)
+        {
+            var sync = ContainerSyncScratch[i];
+            var go = sync.gameObject;
+            if (go == null || go.WasCollected) continue;
+            if (ById.TryGetValue(go.GetInstanceID(), out var tracked))
+            {
+                if (container != null && !container.WasCollected)
+                {
+                    tracked.ParentContainer = container;
+                    tracked.ContainerResolved = true;
+                }
+                if (tracked.Discovered)
+                {
+                    tracked.Discovered = false;
+                    HideMarker(tracked);
+                }
+            }
+        }
+    }
+
+    private static bool IsAnyPlayerNear(Vector3 pos, float maxDist)
+    {
+        var players = PlayerManager.PlayerAgentsInLevel;
+        if (players == null) return false;
+        float maxSq = maxDist * maxDist;
+        for (int i = 0; i < players.Count; i++)
+        {
+            var a = players[i];
+            if (a != null && !a.WasCollected && (a.Position - pos).sqrMagnitude <= maxSq)
+                return true;
+        }
+        return false;
     }
 
     internal static void OnItemStateChanged(LG_PickupItem_Sync sync, pPickupItemState newState)
@@ -310,31 +446,69 @@ internal static class ResourceTracker
 
     /// <summary>
     /// Verifies an item is genuinely exposed in the world (not sealed inside a closed locker or box).
-    /// Checks both the live Interact_Base active/collider flags and any parent LG_WeakResourceContainer.ISOpen state.
+    /// When enclosed in an LG_WeakResourceContainer, ISOpen is authoritative (immune to brief door-animation IsBlocked flickers).
     /// </summary>
     private static bool IsItemExposed(TrackedItem t)
     {
         var item = t.Sync.item;
         if (item == null || item.WasCollected) return false;
 
+        // Resolve enclosing locker/box via GTFO's authoritative ItemInLevel.container reference first, then hierarchy fallback.
+        if (!t.ContainerResolved || t.ParentContainer == null)
+        {
+            LG_WeakResourceContainer? found = null;
+            var inLevel = item.TryCast<ItemInLevel>();
+            if (inLevel != null && !inLevel.WasCollected && inLevel.container != null && !inLevel.container.WasCollected)
+                found = inLevel.container.m_core?.TryCast<LG_WeakResourceContainer>();
+            if (found == null || found.WasCollected)
+                found = t.Go.GetComponentInParent<LG_WeakResourceContainer>();
+
+            if (found != null && !found.WasCollected)
+            {
+                t.ParentContainer = found;
+                t.ContainerResolved = true;
+            }
+        }
+
+        if (t.ParentContainer != null && !t.ParentContainer.WasCollected)
+        {
+            // Inside a locker/box: strictly hidden while closed (zero X-ray), immediately exposed once opened!
+            return t.ParentContainer.ISOpen;
+        }
+
+        // Loose world/floor item (not in a container): verify pickup interaction is active.
         var interact = item.PickupInteraction;
         if (interact == null || interact.WasCollected) return false;
-        if (!interact.IsActive || !interact.enabled || interact.IsBlocked) return false;
+        if (!interact.IsActive || !interact.enabled) return false;
 
         var col = interact.m_colliderToOwn;
         if (col != null && !col.WasCollected && !col.enabled) return false;
 
-        // Lazily resolve any enclosing locker/box ONCE (after spawn parenting is complete).
-        if (!t.ContainerResolved)
+        return true;
+    }
+
+    private static bool HasLineOfSightToItem(Vector3 eye, Vector3 itemBasePos, TrackedItem t)
+    {
+        // Probe 1 & 2: item center + slightly above shelf surface
+        if (!Physics.Linecast(eye, itemBasePos + Vector3.up * 0.14f, LayerManager.MASK_WORLD))
+            return true;
+        if (!Physics.Linecast(eye, itemBasePos + Vector3.up * 0.34f, LayerManager.MASK_WORLD))
+            return true;
+
+        // Probe 3: for items inside an ALREADY-OPEN locker or small box, check LOS to the container's open front/top
+        // so standing beside the open door, looking down at the bottom shelf, or recessed box foam rims never block discovery!
+        var container = t.ParentContainer;
+        if (container != null && !container.WasCollected && container.ISOpen)
         {
-            t.ContainerResolved = true;
-            t.ParentContainer = t.Go.GetComponentInParent<LG_WeakResourceContainer>();
+            var ct = container.transform;
+            Vector3 openProbe = container.m_isLocker
+                ? ct.position + Vector3.up * 1.10f + ct.forward * 0.45f
+                : ct.position + Vector3.up * 0.48f;
+            if (!Physics.Linecast(eye, openProbe, LayerManager.MASK_WORLD))
+                return true;
         }
 
-        if (t.ParentContainer != null && !t.ParentContainer.WasCollected && !t.ParentContainer.ISOpen)
-            return false;
-
-        return true;
+        return false;
     }
 
     /// <summary>
@@ -359,9 +533,23 @@ internal static class ResourceTracker
                 RemoveAt(i);
                 continue;
             }
-            if (t.Discovered || !t.IsPlaced) continue;
+            if (t.Discovered) continue;
+            if (!t.IsPlaced)
+            {
+                // Recover from any co-op client initial state sync race where Setup ran before PlacedInLevel replicated.
+                if (t.Sync.GetCurrentState().status == ePickupItemStatus.PlacedInLevel)
+                {
+                    t.IsPlaced = true;
+                    t.Ammo = ReadLiveAmmo(t.Sync, t.Sync.GetCurrentState());
+                }
+                else
+                {
+                    continue;
+                }
+            }
 
-            Vector3 itemPos = t.Transform.position + Vector3.up * 0.12f;
+            Vector3 itemBasePos = t.Transform.position;
+            Vector3 itemPos = itemBasePos + Vector3.up * 0.14f;
 
             // Fast squared-distance pre-filter BEFORE checking container/interaction or linecast.
             bool anyPlayerNear = false;
@@ -396,8 +584,8 @@ internal static class ResourceTracker
                     if (Vector3.Dot(localForward, dir) < LocalViewCosThreshold) continue;
                 }
 
-                // Always enforce world geometry line-of-sight (never X-ray through walls or closed locker doors).
-                if (!Physics.Linecast(eye, itemPos, LayerManager.MASK_WORLD))
+                // Enforce world geometry line-of-sight with multi-probe check (immune to locker door/shelf self-occlusion, still zero wall/closed-locker X-ray).
+                if (HasLineOfSightToItem(eye, itemBasePos, t))
                 {
                     Discover(t);
                     break;
@@ -588,6 +776,18 @@ internal static class ResourcePatches
     [HarmonyPatch(typeof(LG_PickupItem_Sync), nameof(LG_PickupItem_Sync.OnStateChange))]
     [HarmonyPostfix]
     private static void PickupStatePostfix(LG_PickupItem_Sync __instance, pPickupItemState newState) => ResourceTracker.OnItemStateChanged(__instance, newState);
+
+    [HarmonyPatch(typeof(LG_WeakResourceContainer), nameof(LG_WeakResourceContainer.OnSyncStateChanged))]
+    [HarmonyPostfix]
+    private static void ContainerStatePostfix(LG_WeakResourceContainer __instance, eResourceContainerStatus status) => ResourceTracker.OnContainerStateChanged(__instance, status);
+
+    [HarmonyPatch(typeof(LG_ResourceContainer_Storage), nameof(LG_ResourceContainer_Storage.EnablePickupInteractions))]
+    [HarmonyPostfix]
+    private static void StorageEnablePostfix(LG_ResourceContainer_Storage __instance) => ResourceTracker.OnStorageInteractionsEnabled(__instance);
+
+    [HarmonyPatch(typeof(LG_ResourceContainer_Storage), nameof(LG_ResourceContainer_Storage.DisablePickupInteractions))]
+    [HarmonyPostfix]
+    private static void StorageDisablePostfix(LG_ResourceContainer_Storage __instance) => ResourceTracker.OnStorageInteractionsDisabled(__instance);
 
     [HarmonyPatch(typeof(SyncedNavMarkerWrapper), nameof(SyncedNavMarkerWrapper.OnStateChange))]
     [HarmonyPostfix]
