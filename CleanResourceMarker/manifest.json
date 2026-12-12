@@ -1,0 +1,9 @@
+{
+  "name": "CleanResourceMarker",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/TABOOPIRE/GTFO_QoL_Mods/tree/main/CleanResourceMarker",
+  "description": "Ultra-lightweight, event-driven resource markers for GTFO (no Physics.SphereCastAll). Marks discovered packs and consumables with crisp icons, remaining uses, Middle-Mouse ping boost, and smooth ADS fade. No LocaliaCore needed.",
+  "dependencies": [
+    "BepInEx-BepInExPack_GTFO-3.2.4"
+  ]
+}
