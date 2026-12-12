@@ -1,0 +1,9 @@
+{
+  "name": "CleanPingEverything",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/TABOOPIRE/GTFO_QoL_Mods/tree/main/CleanPingEverything",
+  "description": "Lightweight client-side Middle-Mouse ping for any wall, floor, chokepoint, or close-range sleeping enemy (12m, excludes awake/shadow enemies). Non-destructive hook; no LocaliaCore required.",
+  "dependencies": [
+    "BepInEx-BepInExPack_GTFO-3.2.4"
+  ]
+}
