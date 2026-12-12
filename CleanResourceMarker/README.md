@@ -4,9 +4,9 @@ An ultra-lightweight, event-driven resource marker mod for **GTFO** with crisp h
 
 ## Preview / 遊戲實景預覽
 
-![CleanResourceMarker In-Game Preview](preview.jpg)
+![CleanResourceMarker In-Game Preview](CleanResourceMarker.jpg)
 
-> *In-game example showing clean HoloHUD-style vector icons with accurate synchronized pack counts (`TOOL X3`, `AMMO X2`), line-of-sight visibility, and zero closed-container X-ray.*
+> *In-game example showing clean tactical vector icons with accurate synchronized pack counts (`TOOL X2`), line-of-sight visibility, and zero closed-container X-ray.*
 
 ## Features / 主要功能
 
