@@ -1,5 +1,9 @@
 # GTFO QoL Mods Collection
 
+
+
+> **Official Website & Direct `.zip` Downloads:** https://gtfomod-ctyg.soulnotes.workers.dev
+
 A collection of 5 lightweight, zero-extra-dependency client-side BepInEx 6 (IL2CPP) quality-of-life and bug-fix mods for **GTFO**. Every mod only requires `BepInExPack_GTFO` (`3.2.4+`) — no `LocaliaCore` or heavy runtime frameworks required.
 
 ## Included Mods
