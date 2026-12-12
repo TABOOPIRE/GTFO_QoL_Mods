@@ -2,6 +2,11 @@
 
 A sleek, zero-bloat replacement for `Trajectory_Lines_When_Placing`.
 
+## Preview
+
+![TacticalPlacementGuide Wall Sentry Wedge](TacticalPlacementGuide.jpg)
+![TacticalPlacementGuide Floor Sentry Wedge](TacticalPlacementGuide1.jpg)
+
 ## Features
 - **Zero ugly debug wireframes**: Replaces `DebugDraw3D.DrawCone` with smooth, wall-occluded holographic `LineRenderer` guides.
 - **Trip Mine Laser & Impact Ring**: Projects a crisp laser beam that stops flush at the opposite wall/door with a subtle target ring.
