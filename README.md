@@ -12,7 +12,7 @@ A collection of 5 lightweight, zero-extra-dependency client-side BepInEx 6 (IL2C
 | **TacticalPlacementGuide** | `1.0.0` | Sleek, wall-occluded holographic laser beams, wall impact rings, and dynamic sentry detection wedges when placing trip mines and sentry guns (including Bot Menu). Zero overhead during combat. | [TacticalPlacementGuide/](TacticalPlacementGuide/) |
 | **CleanPingEverything** | `1.0.0` | Lightweight client-side Middle-Mouse ping for any wall, floor, chokepoint, or close-range sleeping enemy (12m, excludes awake/shadow enemies). | [CleanPingEverything/](CleanPingEverything/) |
 | **CleanSentryPlacement** | `1.0.0` | Place Sentry Guns cleanly on stairs, crates, ledges, walls, and uneven surfaces with expanded pickup reach so you can always retrieve them. Pairs natively with `TacticalPlacementGuide`. | [CleanSentryPlacement/](CleanSentryPlacement/) |
-| **CleanResourceMarker** | `1.0.1` | Ultra-lightweight, event-driven resource markers with 13 holographic vector icons, accurate remaining uses (`X1`–`X6+`), Middle-Mouse ping boost, smooth ADS auto-fade, and zero closed-container X-ray. | [CleanResourceMarker/](CleanResourceMarker/) |
+| **CleanResourceMarker** | `1.0.2` | Ultra-lightweight, event-driven resource markers with 13 holographic vector icons, accurate remaining uses (`X1`–`X6+`), Middle-Mouse ping boost, smooth ADS auto-fade, and zero closed-container X-ray. | [CleanResourceMarker/](CleanResourceMarker/) |
 
 ## In-Game Previews
 
