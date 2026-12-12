@@ -12,22 +12,30 @@ A collection of 5 lightweight, zero-extra-dependency client-side BepInEx 6 (IL2C
 | **CleanSentryPlacement** | `1.0.0` | Place Sentry Guns cleanly on stairs, crates, ledges, walls, and uneven surfaces with expanded pickup reach so you can always retrieve them. Pairs natively with `TacticalPlacementGuide`. | [CleanSentryPlacement/](CleanSentryPlacement/) |
 | **CleanResourceMarker** | `1.0.0` | Ultra-lightweight, event-driven resource markers with 13 holographic vector icons, accurate remaining uses (`X1`–`X6+`), Middle-Mouse ping boost, smooth ADS auto-fade, and zero closed-container X-ray. | [CleanResourceMarker/](CleanResourceMarker/) |
 
-## Preview (`CleanResourceMarker`)
+## In-Game Previews
 
-![CleanResourceMarker In-Game Preview](CleanResourceMarker/preview.jpg)
+### TacticalPlacementGuide & CleanSentryPlacement
+![TacticalPlacementGuide & CleanSentryPlacement](TacticalPlacementGuide/TacticalPlacementGuide.jpg)
+![TacticalPlacementGuide Floor Cone](TacticalPlacementGuide/TacticalPlacementGuide1.jpg)
+
+### CleanPingEverything
+![CleanPingEverything Ping Showcase](CleanPingEverything/CleanPingEverything2.jpg)
+
+### CleanResourceMarker
+![CleanResourceMarker In-Game Preview](CleanResourceMarker/CleanResourceMarker.jpg)
 
 ## Building Any Mod from Source
 
 1. Install [.NET 6 SDK](https://dotnet.microsoft.com/download/dotnet/6.0).
 2. Set the `GTFO_BEPINEX_PATH` environment variable (or pass `-p:GTFOBepInExPath="<path to your GTFO BepInEx folder>"`) pointing to a GTFO profile containing BepInEx 6 IL2CPP `core/` and `interop/` assemblies.
 3. Build any mod folder independently:
-   ```bash
-   dotnet build CursorReconnectFix/CursorReconnectFix.csproj -c Release
-   dotnet build TacticalPlacementGuide/TacticalPlacementGuide.csproj -c Release
-   dotnet build CleanPingEverything/CleanPingEverything.csproj -c Release
-   dotnet build CleanSentryPlacement/CleanSentryPlacement.csproj -c Release
-   dotnet build CleanResourceMarker/CleanResourceMarker.csproj -c Release
-   ```
+```bash
+dotnet build CursorReconnectFix/CursorReconnectFix.csproj -c Release
+dotnet build TacticalPlacementGuide/TacticalPlacementGuide.csproj -c Release
+dotnet build CleanPingEverything/CleanPingEverything.csproj -c Release
+dotnet build CleanSentryPlacement/CleanSentryPlacement.csproj -c Release
+dotnet build CleanResourceMarker/CleanResourceMarker.csproj -c Release
+```
 4. Copy the compiled `.dll` from `<Mod>/bin/Release/net6.0/` into `BepInEx/plugins/` (for `CleanResourceMarker`, also copy its `icons/` folder beside the DLL).
 
 ## License
