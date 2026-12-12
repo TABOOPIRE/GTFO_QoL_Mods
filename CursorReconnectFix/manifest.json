@@ -1,0 +1,9 @@
+{
+  "name": "CursorReconnectFix",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/TABOOPIRE/GTFO_QoL_Mods/tree/main/CursorReconnectFix",
+  "description": "Automatically clears the Windows mouse cursor stuck in the center of the screen in GTFO after a wireless mouse wakes up, runs out of battery, or a USB mouse/hub disconnects and reconnects.",
+  "dependencies": [
+    "BepInEx-BepInExPack_GTFO-3.2.4"
+  ]
+}
