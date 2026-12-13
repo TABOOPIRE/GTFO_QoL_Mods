@@ -15,10 +15,11 @@ public sealed class Plugin : BasePlugin
 {
     public const string PluginGuid = "Local.CleanPingEverything";
     public const string PluginName = "Clean Ping Everything";
-    public const string PluginVersion = "1.0.1";
+    public const string PluginVersion = "1.0.2";
 
     internal static ManualLogSource Logger { get; private set; } = null!;
     internal static ConfigEntry<bool> Enabled { get; private set; } = null!;
+    internal static ConfigEntry<bool> PlayPingSound { get; private set; } = null!;
     internal static ConfigEntry<float> MaxSurfacePingDistance { get; private set; } = null!;
     internal static ConfigEntry<bool> AllowSleepingEnemyPing { get; private set; } = null!;
     internal static ConfigEntry<float> SleepingEnemyMaxDistance { get; private set; } = null!;
@@ -32,6 +33,8 @@ public sealed class Plugin : BasePlugin
 
         Enabled = Config.Bind("General", "Enabled", true,
             "Allow Middle-Mouse pinging any surface (walls, floors, doors, chokepoints) and close-range sleeping enemies.");
+        PlayPingSound = Config.Bind("General", "PlayPingSound", true,
+            "Play GTFO's native Wwise ping placement sound (PING_PLACED_GENERIC / PING_PLACED_SPECIFIC) on custom pings.");
         MaxSurfacePingDistance = Config.Bind("Ranges", "MaxSurfacePingDistance", 85f,
             new ConfigDescription("Maximum distance (meters) to ping walls, floors, and world geometry.", new AcceptableValueRange<float>(10f, 200f)));
         AllowSleepingEnemyPing = Config.Bind("Enemies", "AllowSleepingEnemyPing", true,
@@ -178,6 +181,14 @@ internal static class PingPatches
         var crosshair = GuiManager.CrosshairLayer;
         if (crosshair != null && !crosshair.WasCollected)
             crosshair.PopAngryPingIndicator();
+
+        if (Plugin.PlayPingSound.Value)
+        {
+            uint soundEvent = style == eNavMarkerStyle.PlayerPingEnemy
+                ? AK.EVENTS.PING_PLACED_SPECIFIC
+                : AK.EVENTS.PING_PLACED_GENERIC;
+            CellSound.Post(soundEvent);
+        }
     }
 
     private static bool CanPingEnemy(EnemyAgent enemy, float distance)

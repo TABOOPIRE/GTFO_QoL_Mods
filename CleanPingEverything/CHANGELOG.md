@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Added GTFO's native Wwise ping placement audio feedback on custom pings (`AK.EVENTS.PING_PLACED_GENERIC` for world surfaces and `AK.EVENTS.PING_PLACED_SPECIFIC` for sleeping enemies), with a `PlayPingSound` config toggle (default `true`).
+
 ## 1.0.1
 
 - Fixed critical ping lockout bug across expeditions / level restarts / checkpoints (`_nextCustomPingTime` previously used `Clock.Time`, which resets to `0` on a new run and froze pings until the old timer elapsed; now uses monotonic `Time.unscaledTime`).
