@@ -1,8 +1,8 @@
 {
   "name": "TacticalPlacementGuide",
-  "version_number": "1.0.0",
+  "version_number": "1.1.0",
   "website_url": "https://github.com/TABOOPIRE/GTFO_QoL_Mods/tree/main/TacticalPlacementGuide",
-  "description": "Sleek, wall-occluded holographic laser beams, wall impact rings, and dynamic sentry detection wedges when placing trip mines and sentry guns (including Bot Menu). Zero overhead during combat; no LocaliaCore needed.",
+  "description": "Sleek, wall-occluded holographic laser beams, wall impact rings, and true per-sentry-type detection cones (Sniper 50m/±20°, Burst & HEL Auto 25m/±30°, Shotgun 10m/±40°, plus custom rundown sentries & Bot Menu). Zero combat overhead; no LocaliaCore needed.",
   "dependencies": [
     "BepInEx-BepInExPack_GTFO-3.2.4"
   ]

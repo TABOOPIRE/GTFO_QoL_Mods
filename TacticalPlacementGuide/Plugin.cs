@@ -12,7 +12,7 @@ public sealed class Plugin : BasePlugin
 {
     public const string PluginGuid = "Local.TacticalPlacementGuide";
     public const string PluginName = "Tactical Placement Guide";
-    public const string PluginVersion = "1.0.0";
+    public const string PluginVersion = "1.1.0";
 
     internal static ManualLogSource Logger { get; private set; } = null!;
     internal static ConfigEntry<bool> Enabled { get; private set; } = null!;
@@ -20,6 +20,7 @@ public sealed class Plugin : BasePlugin
     internal static ConfigEntry<bool> ShowSentryGuide { get; private set; } = null!;
     internal static ConfigEntry<bool> ShowBotSentryGuide { get; private set; } = null!;
     internal static ConfigEntry<bool> ShowWhenInvalid { get; private set; } = null!;
+    internal static ConfigEntry<bool> UseTrueSentryStats { get; private set; } = null!;
     internal static ConfigEntry<float> BeamWidth { get; private set; } = null!;
     internal static ConfigEntry<float> MineMaxRange { get; private set; } = null!;
     internal static ConfigEntry<float> SentryMaxRange { get; private set; } = null!;
@@ -52,12 +53,14 @@ public sealed class Plugin : BasePlugin
             new ConfigDescription("Core thickness of holographic guide lines in meters.", new AcceptableValueRange<float>(0.005f, 0.04f)));
         MineMaxRange = Config.Bind("Ranges", "MineMaxRange", 15f,
             new ConfigDescription("Maximum laser preview length for Trip Mines (stops early at walls).", new AcceptableValueRange<float>(3f, 30f)));
-        SentryMaxRange = Config.Bind("Ranges", "SentryMaxRange", 20f,
-            new ConfigDescription("Maximum center sightline preview length for Sentry Guns (stops early at walls).", new AcceptableValueRange<float>(5f, 40f)));
-        SentryArcRange = Config.Bind("Ranges", "SentryArcRange", 7.5f,
-            new ConfigDescription("Length of the Sentry Gun horizontal detection wedge.", new AcceptableValueRange<float>(2f, 20f)));
-        SentryConeHalfAngle = Config.Bind("Ranges", "SentryConeHalfAngle", 22.5f,
-            new ConfigDescription("Half-angle in degrees of the Sentry Gun detection cone wedge.", new AcceptableValueRange<float>(5f, 60f)));
+        UseTrueSentryStats = Config.Bind("Ranges", "UseTrueSentryStats", true,
+            "Automatically read each Sentry Gun's true detection range and cone angle from GTFO ArchetypeDataBlock (Sniper 50m/±20°, Burst & HEL Auto 25m/±30°, Shotgun 10m/±40°, plus custom rundown sentries). Set false to use the manual fallback values below.");
+        SentryMaxRange = Config.Bind("Ranges", "SentryMaxRange", 25f,
+            new ConfigDescription("Manual fallback center sightline length when UseTrueSentryStats is false.", new AcceptableValueRange<float>(5f, 80f)));
+        SentryArcRange = Config.Bind("Ranges", "SentryArcRange", 25f,
+            new ConfigDescription("Manual fallback detection wedge length when UseTrueSentryStats is false.", new AcceptableValueRange<float>(2f, 80f)));
+        SentryConeHalfAngle = Config.Bind("Ranges", "SentryConeHalfAngle", 30f,
+            new ConfigDescription("Manual fallback half-angle in degrees when UseTrueSentryStats is false.", new AcceptableValueRange<float>(5f, 180f)));
 
         ValidColorHex = Config.Bind("Colors", "ValidColor", "#1AF2C7",
             "Hex color for valid placement guides (default GTFO tactical cyan-emerald).");
