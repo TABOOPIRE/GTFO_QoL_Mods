@@ -1,6 +1,6 @@
 {
   "name": "TacticalPlacementGuide",
-  "version_number": "1.2.0",
+  "version_number": "1.2.1",
   "website_url": "https://github.com/TABOOPIRE/GTFO_QoL_Mods/tree/main/TacticalPlacementGuide",
   "description": "Sleek holographic placement guides for mines & sentries: true per-sentry range/cone & full-damage falloff arcs, concentric distance rings, vertical pitch lines, nearby deployed sentry crossfire overlays, Explosive vs C-Foam mine modes with weak-door blast warnings, and compact telemetry readout. Zero combat overhead.",
   "dependencies": [

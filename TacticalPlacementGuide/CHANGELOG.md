@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- Added automatic 3-language localization (Traditional Chinese / Simplified Chinese / English) for the floating tactical readout matching GTFO's current client language (`Localization.Text.TextLocalizationService.CurrentLanguage`), plus an optional `Language` config override (`Auto`, `ZH-TW`, `ZH-CN`, `EN`).
+- Migrated floating readout from IMGUI to a zero-overhead Screen-Space Overlay `TextMeshProUGUI` using GTFO's native CJK `TMP_FontAsset` for razor-sharp Traditional & Simplified Chinese rendering.
+
 ## 1.2.0
 
 - **Nearby Deployed Sentry Crossfire Overlay**: While holding a Sentry Gun to place, faintly displays the detection cones of already-deployed nearby sentries (event-driven tracker, zero `FindObjectsOfType`) so teams can align crossfire and close blind spots effortlessly.

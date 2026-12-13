@@ -12,10 +12,11 @@ public sealed class Plugin : BasePlugin
 {
     public const string PluginGuid = "Local.TacticalPlacementGuide";
     public const string PluginName = "Tactical Placement Guide";
-    public const string PluginVersion = "1.2.0";
+    public const string PluginVersion = "1.2.1";
 
     internal static ManualLogSource Logger { get; private set; } = null!;
     internal static ConfigEntry<bool> Enabled { get; private set; } = null!;
+    internal static ConfigEntry<string> LanguageOverride { get; private set; } = null!;
     internal static ConfigEntry<bool> ShowMineGuide { get; private set; } = null!;
     internal static ConfigEntry<bool> ShowMineBlastGuide { get; private set; } = null!;
     internal static ConfigEntry<bool> WarnMineNearWeakDoor { get; private set; } = null!;
@@ -55,6 +56,8 @@ public sealed class Plugin : BasePlugin
 
         Enabled = Config.Bind("General", "Enabled", true,
             "Enable sleek holographic placement guides for mines and sentry guns.");
+        LanguageOverride = Config.Bind("General", "Language", "Auto",
+            "Readout language: Auto (follows GTFO client language), ZH-TW (Traditional Chinese), ZH-CN (Simplified Chinese), or EN (English).");
         ShowMineGuide = Config.Bind("Guides", "ShowMineGuide", true,
             "Show laser trajectory beam and wall impact ring when placing Explosive or C-Foam Trip Mines.");
         ShowMineBlastGuide = Config.Bind("Guides", "ShowMineBlastGuide", true,

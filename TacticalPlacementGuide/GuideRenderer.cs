@@ -4,14 +4,17 @@ using GameData;
 using Gear;
 using HarmonyLib;
 using LevelGeneration;
+using Localization;
 using Player;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace TacticalPlacementGuide;
 
 /// <summary>
-/// Thin IL2CPP MonoBehaviour that automatically hides pooled guide renderers whenever
-/// no placement update ran on the current frame, and draws the compact holographic readout ONLY while placing.
+/// Thin IL2CPP MonoBehaviour that hides pooled guide renderers whenever no placement update ran
+/// on the current frame and updates the lightweight Screen-Space TMP readout ONLY while placing.
 /// Zero work when idle.
 /// </summary>
 public sealed class GuideCleanerBehaviour : MonoBehaviour
@@ -19,23 +22,159 @@ public sealed class GuideCleanerBehaviour : MonoBehaviour
     public GuideCleanerBehaviour(IntPtr ptr) : base(ptr) { }
 
     private void LateUpdate() => GuideRenderer.EndFrame();
+}
 
-    private void OnGUI() => GuideRenderer.DrawReadoutGui();
+internal enum TpgLang
+{
+    En,
+    ZhTw,
+    ZhCn
+}
+
+internal enum SentryKind
+{
+    Unknown,
+    Sniper,
+    Burst,
+    Auto,
+    Shotgun,
+    BotGeneric
 }
 
 internal readonly struct SentrySpec
 {
-    public readonly string ShortName;
+    public readonly SentryKind Kind;
+    public readonly string CustomName;
     public readonly float Range;
     public readonly float HalfAngle;
     public readonly float OptimalDamageRange;
 
-    public SentrySpec(string shortName, float range, float halfAngle, float optimalDamageRange)
+    public SentrySpec(SentryKind kind, string customName, float range, float halfAngle, float optimalDamageRange)
     {
-        ShortName = shortName;
+        Kind = kind;
+        CustomName = customName;
         Range = range;
         HalfAngle = halfAngle;
         OptimalDamageRange = optimalDamageRange;
+    }
+}
+
+internal static class ReadoutL10n
+{
+    internal static TpgLang GetActiveLang()
+    {
+        string ov = (Plugin.LanguageOverride.Value ?? "Auto").Trim();
+        if (ov.Equals("ZH-TW", StringComparison.OrdinalIgnoreCase) || ov.Equals("TC", StringComparison.OrdinalIgnoreCase))
+            return TpgLang.ZhTw;
+        if (ov.Equals("ZH-CN", StringComparison.OrdinalIgnoreCase) || ov.Equals("SC", StringComparison.OrdinalIgnoreCase))
+            return TpgLang.ZhCn;
+        if (ov.Equals("EN", StringComparison.OrdinalIgnoreCase))
+            return TpgLang.En;
+
+        try
+        {
+            var svc = Localization.Text.TextLocalizationService;
+            if (svc != null)
+            {
+                var cur = svc.CurrentLanguage;
+                if (cur == Language.Chinese_Traditional) return TpgLang.ZhTw;
+                if (cur == Language.Chinese_Simplified) return TpgLang.ZhCn;
+            }
+        }
+        catch { }
+
+        return TpgLang.En;
+    }
+
+    internal static string GetSentryName(SentrySpec spec, TpgLang lang)
+    {
+        return spec.Kind switch
+        {
+            SentryKind.Sniper => lang switch { TpgLang.ZhTw => "狙擊砲台", TpgLang.ZhCn => "狙击炮台", _ => "SNIPER SENTRY" },
+            SentryKind.Burst => lang switch { TpgLang.ZhTw => "三連發砲台", TpgLang.ZhCn => "三连发炮台", _ => "BURST SENTRY" },
+            SentryKind.Auto => lang switch { TpgLang.ZhTw => "自動砲台", TpgLang.ZhCn => "自动炮台", _ => "AUTO SENTRY" },
+            SentryKind.Shotgun => lang switch { TpgLang.ZhTw => "霰彈砲台", TpgLang.ZhCn => "霰弹炮台", _ => "SHOTGUN SENTRY" },
+            SentryKind.BotGeneric => lang switch { TpgLang.ZhTw => "隊友砲台", TpgLang.ZhCn => "队友炮台", _ => "BOT SENTRY" },
+            _ => !string.IsNullOrWhiteSpace(spec.CustomName)
+                ? spec.CustomName
+                : lang switch { TpgLang.ZhTw => "自動砲台", TpgLang.ZhCn => "自动炮台", _ => "SENTRY" }
+        };
+    }
+
+    internal static string FormatSentryReadout(SentrySpec spec, float arcLen, float halfDeg, bool fullCircle, bool blocked, float hitDist, bool canPlace)
+    {
+        var lang = GetActiveLang();
+        string name = GetSentryName(spec, lang);
+        string angleStr = fullCircle ? "360°" : $"±{halfDeg:F0}°";
+
+        string optPart = string.Empty;
+        if (spec.OptimalDamageRange > 1f && spec.OptimalDamageRange < arcLen)
+        {
+            optPart = lang switch
+            {
+                TpgLang.ZhTw => $"  ·  全傷 {spec.OptimalDamageRange:F0}m",
+                TpgLang.ZhCn => $"  ·  全伤 {spec.OptimalDamageRange:F0}m",
+                _ => $"  ·  FULL DMG {spec.OptimalDamageRange:F0}m"
+            };
+        }
+
+        string losPart = blocked
+            ? lang switch
+            {
+                TpgLang.ZhTw => $"視線 {hitDist:F1}m",
+                TpgLang.ZhCn => $"视线 {hitDist:F1}m",
+                _ => $"LOS {hitDist:F1}m"
+            }
+            : lang switch
+            {
+                TpgLang.ZhTw => "視野暢通",
+                TpgLang.ZhCn => "视野畅通",
+                _ => "CLEAR"
+            };
+
+        string statusPart = canPlace
+            ? string.Empty
+            : lang switch
+            {
+                TpgLang.ZhTw => "  |  無法放置",
+                TpgLang.ZhCn => "  |  无法放置",
+                _ => "  |  INVALID"
+            };
+
+        return $"{name}  ·  {arcLen:F0}m  ·  {angleStr}{optPart}  |  {losPart}{statusPart}";
+    }
+
+    internal static string FormatMineReadout(bool isFoamMine, bool hitWall, float beamLen, float maxLen, bool weakDoorDanger, bool canPlace)
+    {
+        var lang = GetActiveLang();
+        string kind = isFoamMine
+            ? lang switch { TpgLang.ZhTw => "泡沫絆雷", TpgLang.ZhCn => "泡沫绊雷", _ => "C-FOAM MINE" }
+            : lang switch { TpgLang.ZhTw => "爆炸絆雷", TpgLang.ZhCn => "爆炸绊雷", _ => "EXPLOSIVE MINE" };
+
+        string laserLbl = lang switch { TpgLang.ZhTw => "雷射", TpgLang.ZhCn => "激光", _ => "LASER" };
+        string distStr = hitWall ? $"{beamLen:F1}m" : $">{maxLen:F0}m";
+
+        string warnStr = string.Empty;
+        if (weakDoorDanger)
+        {
+            warnStr = lang switch
+            {
+                TpgLang.ZhTw => "  |  ! 易碎門警告",
+                TpgLang.ZhCn => "  |  ! 易碎门警告",
+                _ => "  |  ! WEAK DOOR"
+            };
+        }
+        else if (!canPlace)
+        {
+            warnStr = lang switch
+            {
+                TpgLang.ZhTw => "  |  無法放置",
+                TpgLang.ZhCn => "  |  无法放置",
+                _ => "  |  BLOCKED"
+            };
+        }
+
+        return $"{kind}  ·  {laserLbl} {distStr}{warnStr}";
     }
 }
 
@@ -88,7 +227,8 @@ internal static class DeployedSentryTracker
 }
 
 /// <summary>
-/// Zero-allocation pooled holographic LineRenderer guide for Trip Mines and Sentry Guns.
+/// Zero-allocation pooled holographic LineRenderer guide + native TMP Screen-Space Overlay readout
+/// for Trip Mines and Sentry Guns.
 /// </summary>
 internal static class GuideRenderer
 {
@@ -111,20 +251,22 @@ internal static class GuideRenderer
     private static readonly LineRenderer?[] _rangeRings = new LineRenderer?[MaxRangeRings];
     private static readonly LineRenderer?[] _deployedFans = new LineRenderer?[MaxDeployedOverlays];
 
+    // Pooled native TMP Screen-Space Overlay readout (supports ZH-TW, ZH-CN, EN cleanly via GTFO's own TMP font!)
+    private static GameObject? _canvasGo;
+    private static RectTransform? _pillRect;
+    private static Image? _pillAccent;
+    private static TextMeshProUGUI? _pillText;
+    private static TMP_FontAsset? _cachedFont;
+    private static string _lastShownText = string.Empty;
+
     private static bool _visible;
     private static int _lastActiveFrame = -1;
-
-    // Floating tactical readout state (drawn only when _visible && _hasReadout)
     private static bool _hasReadout;
     private static Vector3 _readoutWorldPos;
     private static string _readoutText = string.Empty;
     private static Color _readoutAccent = Color.cyan;
-    private static GUIStyle? _labelStyle;
-    private static Texture2D? _bgTex;
-    private static Texture2D? _accentTex;
-    private static Color _lastAccentTexCol;
 
-    // Pre-allocated ray distance buffer for range rings (max 49 points, zero GC alloc per frame)
+    // Pre-allocated ray distance buffer for range rings (zero GC alloc per frame)
     private static readonly float[] _rayDists = new float[50];
     private static readonly Vector3[] _rayDirs = new Vector3[50];
 
@@ -176,6 +318,166 @@ internal static class GuideRenderer
         lr.sharedMaterial = _material;
         lr.enabled = false;
         return lr;
+    }
+
+    private static TMP_FontAsset? TryAcquireGtfoFont()
+    {
+        if (_cachedFont != null && !_cachedFont.WasCollected)
+            return _cachedFont;
+
+        try
+        {
+            var pl = GuiManager.PlayerLayer;
+            if (pl != null && !pl.WasCollected)
+            {
+                if (pl.m_wardenObjective?.m_header?.font != null)
+                {
+                    _cachedFont = pl.m_wardenObjective.m_header.font;
+                    return _cachedFont;
+                }
+                if (pl.m_playerStatus?.m_healthText?.font != null)
+                {
+                    _cachedFont = pl.m_playerStatus.m_healthText.font;
+                    return _cachedFont;
+                }
+            }
+            if (TMP_Settings.defaultFontAsset != null)
+            {
+                _cachedFont = TMP_Settings.defaultFontAsset;
+                return _cachedFont;
+            }
+        }
+        catch { }
+
+        return null;
+    }
+
+    private static bool EnsureReadoutUi()
+    {
+        if (_canvasGo != null && !_canvasGo.WasCollected && _pillRect != null && !_pillRect.WasCollected && _pillText != null && !_pillText.WasCollected)
+        {
+            if (_pillText.font == null)
+            {
+                var f = TryAcquireGtfoFont();
+                if (f != null) _pillText.font = f;
+            }
+            return true;
+        }
+
+        var font = TryAcquireGtfoFont();
+        if (font == null) return false;
+
+        _canvasGo = new GameObject("TPG_ReadoutCanvas");
+        UnityEngine.Object.DontDestroyOnLoad(_canvasGo);
+        _canvasGo.hideFlags = HideFlags.HideAndDontSave;
+
+        var canvas = _canvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 520;
+        canvas.pixelPerfect = true;
+
+        var pillGo = new GameObject("Pill");
+        pillGo.transform.SetParent(_canvasGo.transform, false);
+        _pillRect = pillGo.AddComponent<RectTransform>();
+        _pillRect.anchorMin = Vector2.zero;
+        _pillRect.anchorMax = Vector2.zero;
+        _pillRect.pivot = new Vector2(0.5f, 0.5f);
+        _pillRect.sizeDelta = new Vector2(360f, 30f);
+
+        var bg = pillGo.AddComponent<Image>();
+        bg.color = new Color(0.03f, 0.06f, 0.09f, 0.80f);
+        bg.raycastTarget = false;
+
+        // Subtle thin outer border via bottom/top line or crisp left accent bar
+        var accentGo = new GameObject("AccentBar");
+        accentGo.transform.SetParent(pillGo.transform, false);
+        var accentRt = accentGo.AddComponent<RectTransform>();
+        accentRt.anchorMin = new Vector2(0f, 0f);
+        accentRt.anchorMax = new Vector2(0f, 1f);
+        accentRt.pivot = new Vector2(0f, 0.5f);
+        accentRt.anchoredPosition = Vector2.zero;
+        accentRt.sizeDelta = new Vector2(3.5f, 0f);
+        _pillAccent = accentGo.AddComponent<Image>();
+        _pillAccent.color = Plugin.ValidColor;
+        _pillAccent.raycastTarget = false;
+
+        var txtGo = new GameObject("Label");
+        txtGo.transform.SetParent(pillGo.transform, false);
+        var txtRt = txtGo.AddComponent<RectTransform>();
+        txtRt.anchorMin = Vector2.zero;
+        txtRt.anchorMax = Vector2.one;
+        txtRt.offsetMin = new Vector2(12f, 2f);
+        txtRt.offsetMax = new Vector2(-10f, -2f);
+
+        _pillText = txtGo.AddComponent<TextMeshProUGUI>();
+        _pillText.font = font;
+        _pillText.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.0155f), 14, 22);
+        _pillText.fontStyle = FontStyles.Bold;
+        _pillText.alignment = TextAlignmentOptions.Center;
+        _pillText.enableWordWrapping = false;
+        _pillText.overflowMode = TextOverflowModes.Overflow;
+        _pillText.color = new Color(0.94f, 0.98f, 1.0f, 0.97f);
+        _pillText.raycastTarget = false;
+
+        _lastShownText = string.Empty;
+        _canvasGo.SetActive(false);
+        return true;
+    }
+
+    private static void UpdateReadoutOverlay()
+    {
+        if (!_visible || !_hasReadout || !Plugin.ShowTacticalReadout.Value || string.IsNullOrEmpty(_readoutText))
+        {
+            if (_canvasGo != null && !_canvasGo.WasCollected && _canvasGo.activeSelf)
+                _canvasGo.SetActive(false);
+            return;
+        }
+
+        var cam = Camera.main;
+        if (cam == null || cam.WasCollected) return;
+
+        Vector3 sp = cam.WorldToScreenPoint(_readoutWorldPos);
+        if (sp.z <= 0.1f)
+        {
+            if (_canvasGo != null && !_canvasGo.WasCollected && _canvasGo.activeSelf)
+                _canvasGo.SetActive(false);
+            return;
+        }
+
+        if (!EnsureReadoutUi()) return;
+
+        if (!_canvasGo!.activeSelf)
+            _canvasGo.SetActive(true);
+
+        if (_lastShownText != _readoutText)
+        {
+            _lastShownText = _readoutText;
+            _pillText!.text = _readoutText;
+            _pillText.ForceMeshUpdate(false, false);
+            float w = Mathf.Max(140f, _pillText.preferredWidth + 28f);
+            float h = Mathf.Max(26f, _pillText.preferredHeight + 10f);
+            _pillRect!.sizeDelta = new Vector2(w, h);
+        }
+
+        if (_pillAccent != null && !_pillAccent.WasCollected)
+            _pillAccent.color = new Color(_readoutAccent.r, _readoutAccent.g, _readoutAccent.b, 0.95f);
+
+        Vector2 size = _pillRect!.sizeDelta;
+        float halfW = size.x * 0.5f;
+        float halfH = size.y * 0.5f;
+
+        float x = Mathf.Clamp(sp.x, halfW + 14f, Screen.width - halfW - 14f);
+        float y = Mathf.Clamp(sp.y + halfH + 24f, halfH + 14f, Screen.height - halfH - 14f);
+
+        // Keep dead-center crosshair clear
+        float centerX = Screen.width * 0.5f;
+        float centerY = Screen.height * 0.5f;
+        if (Mathf.Abs(y - centerY) < 36f && Mathf.Abs(x - centerX) < halfW + 24f)
+        {
+            y = centerY - 48f;
+        }
+
+        _pillRect.anchoredPosition = new Vector2(x, y);
     }
 
     private static void DisableExtraLines()
@@ -242,7 +544,6 @@ internal static class GuideRenderer
         center.endColor = tailCol;
         center.enabled = true;
 
-        // Crisp tactical ring on the impact surface (or subtle emitter base ring if open air).
         var ring = _secondaryLine!;
         Vector3 ringCenter = hitWall ? endHit.point + endHit.normal * 0.015f : origin;
         Vector3 ringNormal = hitWall ? endHit.normal : dir;
@@ -270,7 +571,6 @@ internal static class GuideRenderer
             var aux = _auxLine;
             if (isFoamMine)
             {
-                // Subtle C-Foam splash radius circle around the laser mid/impact zone.
                 float foamRadius = 1.65f;
                 Vector3 foamCenter = hitWall && beamLen < 3.0f
                     ? origin + dir * (beamLen * 0.5f)
@@ -285,7 +585,6 @@ internal static class GuideRenderer
             }
             else
             {
-                // Subtle forward explosive blast cone aligned horizontally along the laser direction.
                 Vector3 blastAxis = right;
                 if (Mathf.Abs(dir.y) < 0.85f)
                 {
@@ -320,13 +619,10 @@ internal static class GuideRenderer
             aux.enabled = true;
         }
 
-        // Feature 5: Compact floating tactical readout
+        // Feature 5: Localized trilingual tactical readout
         if (Plugin.ShowTacticalReadout.Value)
         {
-            string kind = isFoamMine ? "C-FOAM MINE" : "EXPLOSIVE MINE";
-            string distStr = hitWall ? $"{beamLen:F1}m" : $">{maxLen:F0}m";
-            string warnStr = weakDoorDanger ? "  |  ! WEAK DOOR" : (!canPlace ? "  |  BLOCKED" : string.Empty);
-            _readoutText = $"{kind}  ·  LASER {distStr}{warnStr}";
+            _readoutText = ReadoutL10n.FormatMineReadout(isFoamMine, hitWall, beamLen, maxLen, weakDoorDanger, canPlace);
             _readoutWorldPos = origin + Vector3.up * 0.22f;
             _readoutAccent = baseCol;
             _hasReadout = true;
@@ -348,7 +644,6 @@ internal static class GuideRenderer
 
         DisableExtraLines();
 
-        // Follow the sentry's true 3D up/forward basis so both flat floors and wall/slope placements align accurately.
         Vector3 up = (lookRot * Vector3.up).normalized;
         Vector3 forward = (lookRot * Vector3.forward).normalized;
         if (up.y > 0.96f)
@@ -371,7 +666,7 @@ internal static class GuideRenderer
         Color fadeCol = new(baseCol.r, baseCol.g, baseCol.b, baseCol.a * (blocked ? 0.65f : 0.14f));
         float w = Plugin.BeamWidth.Value;
 
-        // 1. Center LOS laser sightline extending to this sentry's exact detection range (clipped by walls/pillars).
+        // 1. Center LOS sightline
         var center = _centerLine!;
         center.loop = false;
         center.positionCount = 2;
@@ -383,7 +678,7 @@ internal static class GuideRenderer
         center.endColor = fadeCol;
         center.enabled = true;
 
-        // 2. Wall-conforming horizontal detection fan extending to this sentry's exact range and cone angle.
+        // 2. Wall-conforming horizontal detection fan
         Vector3 right = Vector3.Cross(up, forward).normalized;
         int arcSegments = Mathf.Clamp((int)Mathf.Ceil(halfDeg * 0.65f), 16, 48);
         bool fullCircle = halfDeg >= 179f;
@@ -436,14 +731,14 @@ internal static class GuideRenderer
         wedge.endColor = wedgeCol;
         wedge.enabled = true;
 
-        // Feature 2A: Optimal Full-Damage Falloff Inner Arc (reuses cached _rayDirs/_rayDists -> ZERO extra raycasts!)
+        // Feature 2A: Optimal Full-Damage Falloff Inner Arc (reuses cached rays -> 0 extra raycasts)
         if (Plugin.ShowOptimalRangeArc.Value && spec.OptimalDamageRange > 1.5f && spec.OptimalDamageRange < arcLen - 0.5f && _auxLine != null && !_auxLine.WasCollected)
         {
             Color optCol = new(baseCol.r, baseCol.g, baseCol.b, baseCol.a * 0.42f);
             DrawConcentricArc(_auxLine, origin, spec.OptimalDamageRange, rayCount, fullCircle, w * 0.62f, optCol);
         }
 
-        // Feature 2B: Subtle Concentric Range Tick Arcs every N meters (reuses cached _rayDirs/_rayDists -> ZERO extra raycasts!)
+        // Feature 2B: Concentric Distance Tick Arcs (reuses cached rays -> 0 extra raycasts)
         if (Plugin.ShowRangeRings.Value)
         {
             float step = Mathf.Max(5f, Plugin.RangeRingInterval.Value);
@@ -451,7 +746,6 @@ internal static class GuideRenderer
             Color tickCol = new(baseCol.r, baseCol.g, baseCol.b, baseCol.a * 0.18f);
             for (float r = step; r < arcLen - 1.0f && ringIdx < MaxRangeRings; r += step)
             {
-                // Skip if virtually identical to the optimal-damage inner arc so lines never double-stack
                 if (Plugin.ShowOptimalRangeArc.Value && Mathf.Abs(r - spec.OptimalDamageRange) < 1.25f)
                     continue;
                 var lr = _rangeRings[ringIdx++];
@@ -460,7 +754,7 @@ internal static class GuideRenderer
             }
         }
 
-        // Feature 4: Subtle Vertical Pitch Sightlines (upper & lower depression boundaries for stairs/catwalks/wall mounts)
+        // Feature 4: Vertical Pitch Sightlines
         if (Plugin.ShowVerticalPitch.Value && !fullCircle && _pitchUpLine != null && _pitchDownLine != null)
         {
             float pitchDeg = Mathf.Min(halfDeg, 30f);
@@ -476,22 +770,16 @@ internal static class GuideRenderer
             DrawSimpleRay(_pitchDownLine, origin, downDir, pitchLen, w * 0.50f, pitchCol, pitchTail);
         }
 
-        // Feature 1: Nearby Already-Deployed Teammate/Own Sentry Crossfire Overlay
+        // Feature 1: Nearby Already-Deployed Sentry Crossfire Overlay
         if (Plugin.ShowDeployedSentries.Value)
         {
             DrawNearbyDeployedSentries(origin, w);
         }
 
-        // Feature 5: Compact Floating Tactical Readout
+        // Feature 5: Localized trilingual tactical readout
         if (Plugin.ShowTacticalReadout.Value)
         {
-            string optPart = spec.OptimalDamageRange > 1f && spec.OptimalDamageRange < arcLen
-                ? $"  ·  FULL DMG {spec.OptimalDamageRange:F0}m"
-                : string.Empty;
-            string losPart = blocked ? $"LOS {hit.distance:F1}m" : "CLEAR";
-            string statusPart = !canPlace ? "  |  INVALID" : string.Empty;
-            string angleStr = fullCircle ? "360°" : $"±{halfDeg:F0}°";
-            _readoutText = $"{spec.ShortName}  ·  {arcLen:F0}m  ·  {angleStr}{optPart}  |  {losPart}{statusPart}";
+            _readoutText = ReadoutL10n.FormatSentryReadout(spec, arcLen, halfDeg, fullCircle, blocked, hit.distance, canPlace);
             _readoutWorldPos = origin + up * 0.35f;
             _readoutAccent = baseCol;
             _hasReadout = true;
@@ -616,70 +904,6 @@ internal static class GuideRenderer
         }
     }
 
-    internal static void DrawReadoutGui()
-    {
-        if (!_visible || !_hasReadout || !Plugin.ShowTacticalReadout.Value) return;
-        if (string.IsNullOrEmpty(_readoutText)) return;
-
-        var cam = Camera.main;
-        if (cam == null || cam.WasCollected) return;
-
-        Vector3 sp = cam.WorldToScreenPoint(_readoutWorldPos);
-        if (sp.z <= 0.1f) return;
-
-        if (_labelStyle == null)
-        {
-            _labelStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.0145f), 12, 20),
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter,
-                wordWrap = false
-            };
-            _labelStyle.normal.textColor = new Color(0.93f, 0.98f, 1.0f, 0.96f);
-        }
-
-        if (_bgTex == null || _bgTex.WasCollected)
-        {
-            _bgTex = new Texture2D(1, 1);
-            _bgTex.SetPixel(0, 0, new Color(0.03f, 0.06f, 0.09f, 0.78f));
-            _bgTex.Apply();
-        }
-
-        if (_accentTex == null || _accentTex.WasCollected || _lastAccentTexCol != _readoutAccent)
-        {
-            if (_accentTex == null || _accentTex.WasCollected)
-                _accentTex = new Texture2D(1, 1);
-            _accentTex.SetPixel(0, 0, new Color(_readoutAccent.r, _readoutAccent.g, _readoutAccent.b, 0.92f));
-            _accentTex.Apply();
-            _lastAccentTexCol = _readoutAccent;
-        }
-
-        var content = new GUIContent(_readoutText);
-        Vector2 size = _labelStyle.CalcSize(content);
-        float padX = 12f;
-        float padY = 5f;
-        float boxW = size.x + padX * 2f;
-        float boxH = size.y + padY * 2f;
-
-        float x = sp.x - boxW * 0.5f;
-        float y = (Screen.height - sp.y) - boxH - 22f;
-
-        // Avoid overlapping screen edges or dead-center crosshair
-        x = Mathf.Clamp(x, 12f, Screen.width - boxW - 12f);
-        y = Mathf.Clamp(y, 12f, Screen.height - boxH - 12f);
-        float centerY = Screen.height * 0.5f;
-        if (Mathf.Abs((y + boxH * 0.5f) - centerY) < 34f && Mathf.Abs((x + boxW * 0.5f) - Screen.width * 0.5f) < boxW * 0.55f)
-        {
-            y = centerY + 42f;
-        }
-
-        var rect = new Rect(x, y, boxW, boxH);
-        GUI.DrawTexture(rect, _bgTex);
-        GUI.DrawTexture(new Rect(x, y, 3f, boxH), _accentTex);
-        GUI.Label(rect, content, _labelStyle);
-    }
-
     internal static void HideNow()
     {
         if (!_visible) return;
@@ -687,13 +911,19 @@ internal static class GuideRenderer
         _hasReadout = false;
         if (_centerLine != null && !_centerLine.WasCollected) _centerLine.enabled = false;
         if (_secondaryLine != null && !_secondaryLine.WasCollected) _secondaryLine.enabled = false;
+        if (_canvasGo != null && !_canvasGo.WasCollected && _canvasGo.activeSelf) _canvasGo.SetActive(false);
         DisableExtraLines();
     }
 
     internal static void EndFrame()
     {
         if (_visible && _lastActiveFrame != Time.frameCount)
+        {
             HideNow();
+            return;
+        }
+        if (_visible)
+            UpdateReadoutOverlay();
     }
 
     private static bool IsWeakDoorCollider(Collider? col)
@@ -735,7 +965,7 @@ internal static class SentryStatsResolver
     {
         if (!Plugin.UseTrueSentryStats.Value)
         {
-            spec = new SentrySpec("SENTRY", Plugin.SentryMaxRange.Value, Plugin.SentryConeHalfAngle.Value, 0f);
+            spec = new SentrySpec(SentryKind.Unknown, string.Empty, Plugin.SentryMaxRange.Value, Plugin.SentryConeHalfAngle.Value, 0f);
             centerRange = Plugin.SentryMaxRange.Value;
             wedgeRange = Plugin.SentryArcRange.Value;
             return;
@@ -747,7 +977,7 @@ internal static class SentryStatsResolver
             if (TryResolveFromItem(sentry, out var resolved))
                 _cachedLocalSpec = resolved;
             else
-                _cachedLocalSpec = new SentrySpec("SENTRY", Plugin.SentryMaxRange.Value, Plugin.SentryConeHalfAngle.Value, 0f);
+                _cachedLocalSpec = new SentrySpec(SentryKind.Unknown, string.Empty, Plugin.SentryMaxRange.Value, Plugin.SentryConeHalfAngle.Value, 0f);
         }
 
         spec = _cachedLocalSpec;
@@ -763,7 +993,7 @@ internal static class SentryStatsResolver
                 return spec;
         }
         catch { }
-        return new SentrySpec("SENTRY", Plugin.SentryMaxRange.Value, Plugin.SentryConeHalfAngle.Value, 0f);
+        return new SentrySpec(SentryKind.Unknown, string.Empty, Plugin.SentryMaxRange.Value, Plugin.SentryConeHalfAngle.Value, 0f);
     }
 
     internal static void CacheBotSentry(PlayerAgent? bot)
@@ -809,7 +1039,7 @@ internal static class SentryStatsResolver
             return;
         }
 
-        spec = new SentrySpec("BOT SENTRY", Plugin.SentryMaxRange.Value, Plugin.SentryConeHalfAngle.Value, 0f);
+        spec = new SentrySpec(SentryKind.BotGeneric, string.Empty, Plugin.SentryMaxRange.Value, Plugin.SentryConeHalfAngle.Value, 0f);
         centerRange = Plugin.SentryMaxRange.Value;
         wedgeRange = Plugin.SentryArcRange.Value;
     }
@@ -899,21 +1129,41 @@ internal static class SentryStatsResolver
         }
         catch { }
 
-        string label = FormatSentryLabel(arch);
-        spec = new SentrySpec(label, r, a, optDmg);
+        ClassifySentry(arch, out SentryKind kind, out string customName);
+        spec = new SentrySpec(kind, customName, r, a, optDmg);
         return true;
     }
 
-    private static string FormatSentryLabel(ArchetypeDataBlock arch)
+    private static void ClassifySentry(ArchetypeDataBlock arch, out SentryKind kind, out string customName)
     {
         string pub = arch.PublicName ?? string.Empty;
         string raw = pub + " " + (arch.name ?? string.Empty);
-        if (raw.Contains("Sniper", StringComparison.OrdinalIgnoreCase)) return "SNIPER SENTRY";
-        if (raw.Contains("Shotgun", StringComparison.OrdinalIgnoreCase)) return "SHOTGUN SENTRY";
-        if (raw.Contains("Burst", StringComparison.OrdinalIgnoreCase)) return "BURST SENTRY";
-        if (raw.Contains("Auto", StringComparison.OrdinalIgnoreCase)) return "AUTO SENTRY";
-        if (!string.IsNullOrWhiteSpace(pub)) return pub.ToUpperInvariant();
-        return "SENTRY";
+        if (raw.Contains("Sniper", StringComparison.OrdinalIgnoreCase))
+        {
+            kind = SentryKind.Sniper;
+            customName = string.Empty;
+            return;
+        }
+        if (raw.Contains("Shotgun", StringComparison.OrdinalIgnoreCase))
+        {
+            kind = SentryKind.Shotgun;
+            customName = string.Empty;
+            return;
+        }
+        if (raw.Contains("Burst", StringComparison.OrdinalIgnoreCase))
+        {
+            kind = SentryKind.Burst;
+            customName = string.Empty;
+            return;
+        }
+        if (raw.Contains("Auto", StringComparison.OrdinalIgnoreCase))
+        {
+            kind = SentryKind.Auto;
+            customName = string.Empty;
+            return;
+        }
+        kind = SentryKind.Unknown;
+        customName = !string.IsNullOrWhiteSpace(pub) ? pub.ToUpperInvariant() : string.Empty;
     }
 }
 
