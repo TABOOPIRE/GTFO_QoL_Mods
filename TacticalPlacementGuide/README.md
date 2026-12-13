@@ -1,15 +1,16 @@
 # TacticalPlacementGuide
 
-A sleek, zero-bloat replacement for `Trajectory_Lines_When_Placing`.
+A sleek, zero-bloat holographic placement guide for GTFO Trip Mines and Sentry Guns (zero combat overhead, zero extra dependencies).
 
 ## Preview
 
 ![TacticalPlacementGuide Wall Sentry Wedge](TacticalPlacementGuide.jpg)
 ![TacticalPlacementGuide Floor Sentry Wedge](TacticalPlacementGuide1.jpg)
 
-## Features
-- **Zero ugly debug wireframes**: Replaces `DebugDraw3D.DrawCone` with smooth, wall-occluded holographic `LineRenderer` guides.
-- **Trip Mine Laser & Impact Ring**: Projects a crisp laser beam that stops flush at the opposite wall/door with a subtle target ring.
-- **True Per-Sentry Range & Detection Cone (v1.1.0)**: Automatically reads each Sentry Gun's real `Sentry_DetectionMaxRange` and `Sentry_DetectionMaxAngle` from GTFO's `ArchetypeDataBlock` — Sniper Sentry (`50m / ±20°`), Burst & HEL Auto (`25m / ±30°`), Shotgun Sentry (`10m / ±40°`), and custom rundown sentries — with independent per-ray wall occlusion and Bot Command menu support.
-- **Zero Combat Overhead**: Uses pooled renderers disabled completely whenever you are not holding a mine or sentry gun.
-- **Fully Configurable**: Colors, beam width, ranges, cone angle, and toggles in `BepInEx/config/Local.TacticalPlacementGuide.cfg`.
+## Features (v1.2.0)
+- **True Per-Sentry Range, Angle & Full-Damage Falloff**: Reads real GTFO `ArchetypeDataBlock` values live — Sniper (`50m / ±20°`, full damage `30m`), Burst & HEL Auto (`25m / ±30°`, full damage `10m`), Shotgun (`10m / ±40°`, full damage `4m`), plus custom rundown modded sentries & Bot Command menu.
+- **Concentric Range Rings & Vertical Pitch Bounds**: Subtle 10m distance arcs inside the fan (zero extra raycasts) plus upper/lower vertical pitch sightlines for stairs, catwalks, and wall-mounted turrets.
+- **Teammate / Deployed Sentry Crossfire Overlay**: While placing a new Sentry Gun, faintly overlays nearby already-deployed sentries' scan cones to eliminate blind spots (event-driven tracker; hides immediately on unwield).
+- **Explosive vs C-Foam Trip Mines + Weak Door Safety**: Distinct ice-blue C-Foam mode (splash radius) vs Explosive mode (forward blast cone) with automatic amber `! WEAK DOOR` blast warning when placing near a destructible weak door.
+- **Compact Floating Tactical Readout**: Crisp single-line visor readout showing sentry type, range, angle, full-damage range, and live LOS (or mine laser length & door warnings).
+- **Zero Combat Overhead & Fully Configurable**: All pooled renderers and GUI disable completely when unwielded. Toggle every feature in `BepInEx/config/Local.TacticalPlacementGuide.cfg`.
