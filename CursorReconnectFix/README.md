@@ -9,4 +9,4 @@ Fixes the Windows + Unity 2019.4 bug in GTFO where unplugging/replugging a USB m
 - **Safe Two-Stage Recovery**:
   1. Forces a clean 1-frame Unity `Cursor.lockState` / `Cursor.visible` bounce (aborts immediately if you open a menu on that frame).
   2. If Windows drifted the thread `ShowCursor` display count above `-1` or left an active `HCURSOR`, normalizes `ShowCursor` to **exact `-1`** (so Pause/Map/Lobby menus always show the cursor normally), clears `SetCursor(NULL)`, and sends `WM_SETCURSOR`.
-- **Manual Rescue Hotkey**: Press `F10` (configurable in `BepInEx/config/Local.CursorReconnectFix.cfg`, or set to `None` to disable) to immediately clear a stuck cursor at any time.
+- **Purely Automatic by Default (Zero Hotkey Conflicts)**: Works 100% automatically in the background with `ManualFixHotkey` set to `None` by default (never clashes with `F10` in HUD or Bot Command mods); you can still bind an optional manual rescue key in `BepInEx/config/Local.CursorReconnectFix.cfg` if ever needed.

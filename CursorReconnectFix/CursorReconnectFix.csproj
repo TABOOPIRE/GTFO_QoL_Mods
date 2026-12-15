@@ -8,7 +8,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>CursorReconnectFix</AssemblyName>
     <RootNamespace>CursorReconnectFix</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <DebugType>embedded</DebugType>
     <GTFOBepInExPath Condition="'$(GTFOBepInExPath)' == ''">$(GTFO_BEPINEX_PATH)</GTFOBepInExPath>
   </PropertyGroup>

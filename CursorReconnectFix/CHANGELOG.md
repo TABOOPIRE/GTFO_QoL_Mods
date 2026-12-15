@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Changed default `ManualFixHotkey` from `F10` to `None` so the mod runs 100% automatically with zero hotkey conflicts against `GTFO 2017HUD`, `HoloBotCommand`, or other mods using `F10` (users can still bind an optional manual key in `BepInEx/config/Local.CursorReconnectFix.cfg`).
+
 ## 1.0.0
 
 - Initial release.
