@@ -9,7 +9,7 @@ A collection of 5 lightweight, zero-extra-dependency client-side BepInEx 6 (IL2C
 
 | Mod | Version | Description | Source & Docs |
 | :--- | :---: | :--- | :--- |
-| **CursorReconnectFix** | `1.0.0` | Automatically clears the Windows mouse cursor stuck in the center of the screen after a wireless mouse wakes up, battery swap, or USB mouse/hub reconnect (plus optional `F10` rescue hotkey). | [CursorReconnectFix/](CursorReconnectFix/) |
+| **CursorReconnectFix** | `1.0.1` | 100% automatic recovery for the Windows mouse cursor stuck in screen center after wireless mouse wake/battery swap or USB reconnect (zero default hotkeys, optional manual rescue key in `.cfg`). | [CursorReconnectFix/](CursorReconnectFix/) |
 | **TacticalPlacementGuide** | `1.0.0` | Sleek, wall-occluded holographic laser beams, wall impact rings, and dynamic sentry detection wedges when placing trip mines and sentry guns (including Bot Menu). Zero overhead during combat. | [TacticalPlacementGuide/](TacticalPlacementGuide/) |
 | **CleanPingEverything** | `1.0.1` | Lightweight client-side Middle-Mouse ping for any wall, floor, chokepoint, or close-range sleeping enemy (12m, excludes awake/shadow enemies). | [CleanPingEverything/](CleanPingEverything/) |
 | **CleanSentryPlacement** | `1.0.0` | Place Sentry Guns cleanly on stairs, crates, ledges, walls, and uneven surfaces with expanded pickup reach so you can always retrieve them. Pairs natively with `TacticalPlacementGuide`. | [CleanSentryPlacement/](CleanSentryPlacement/) |
