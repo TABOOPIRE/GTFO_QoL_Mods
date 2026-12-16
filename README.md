@@ -9,12 +9,13 @@
 > **Visual Install Guide (7-Step Walkthrough):** https://gtfomod-ctyg.soulnotes.workers.dev/install  
 > **Bug Reports & Suggestions (No Login Required):** https://gtfomod-ctyg.soulnotes.workers.dev/feedback
 
-A collection of **7 lightweight, zero-extra-dependency client-side BepInEx 6 (IL2CPP)** quality-of-life and bug-fix mods for **GTFO**. Every mod only requires `BepInExPack_GTFO` (`3.2.4+`) — no `LocaliaCore` or heavy runtime frameworks required, and 100% compatible with **[CTYG L4D2HUD](https://github.com/TABOOPIRE/CTYG_L4D2HUD)**, **[GTFO 2017HUD](https://github.com/TABOOPIRE/GTFO_2017HUD)**, **[WARDEN HOLO HUD](https://gtfomod-ctyg.soulnotes.workers.dev/warden-holohud)**, and **[HoloBotCommand](https://gtfomod-ctyg.soulnotes.workers.dev/holo-bot-command)**.
+A collection of **8 lightweight, zero-extra-dependency BepInEx 6 (IL2CPP)** quality-of-life and bug-fix mods for **GTFO**. Every mod only requires `BepInExPack_GTFO` (`3.2.4+`) — no `LocaliaCore` or heavy runtime frameworks required, and 100% compatible with **[CTYG L4D2HUD](https://github.com/TABOOPIRE/CTYG_L4D2HUD)**, **[GTFO 2017HUD](https://github.com/TABOOPIRE/GTFO_2017HUD)**, **[WARDEN HOLO HUD](https://gtfomod-ctyg.soulnotes.workers.dev/warden-holohud)**, and **[HoloBotCommand](https://gtfomod-ctyg.soulnotes.workers.dev/holo-bot-command)**.
 
-## Included Mods (7 Total)
+## Included Mods (8 Total)
 
 | Mod | Version | Description | Download / Docs |
 | :--- | :---: | :--- | :--- |
+| **CarryItemSafeDropFix** | `1.0.0` | Fixes and prevents carried items from falling into the floor and getting stuck, with related bug fixes. | [GitHub Release (.zip)](https://github.com/TABOOPIRE/GTFO_QoL_Mods/releases/tag/CarryItemSafeDropFix-v1.0.0) |
 | **HoloTerminalQoL** | `1.2.0` | Pure Client-Side terminal efficiency suite: smart cycling Tab autocomplete (current-zone priority), shared cross-terminal `↑ / ↓` command history within the expedition, and 10 customizable `Alt + 1 ~ Alt + 0` macros (auto `{ZONE}` & smart `{MISSION}`). | [GitHub Release (.zip)](https://github.com/TABOOPIRE/GTFO_QoL_Mods/releases/tag/HoloTerminalQoL-v1.2.0) |
 | **ComfortControlsQoL** | `1.1.0` | Tap `[E]` once instead of holding down `[E]` for timed interactions (revives, resource boxes, security doors, cell inserts & sentry pickup) while keeping exact 100% vanilla hold duration (hold-`[E]` only; does not affect L4D-style resource giving). | [GitHub Release (.zip)](https://github.com/TABOOPIRE/GTFO_QoL_Mods/releases/tag/ComfortControlsQoL-v1.1.0) |
 | **TacticalPlacementGuide** | `1.2.1` | Sleek, wall-occluded holographic laser beams, true per-sentry range/cone & full-damage inner arcs, 10m range rings, deployed crossfire overlays, Explosive vs C-Foam mines with weak-door warnings & trilingual readout. | [TacticalPlacementGuide/](TacticalPlacementGuide/) |
